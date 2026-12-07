@@ -41,7 +41,7 @@ pipeline {
 
         stage('Install Angular Dependencies') {
             steps {
-                dir('DevOpsUI') {
+                dir('%WORKSPACE%') {
                     bat 'npm ci'
                 }
             }
@@ -49,7 +49,7 @@ pipeline {
 
         stage('Build Angular') {
             steps {
-                dir('DevOpsUI') {
+                dir('%WORKSPACE%') {
                     bat 'npm run build -- --configuration production'
                 }
             }
