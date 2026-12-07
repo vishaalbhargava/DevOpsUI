@@ -12,7 +12,7 @@ pipeline {
         ANGULAR_DIR = 'DevOpsUI'
 
         // Angular production build output
-        ANGULAR_DIST = 'DevOpsUI\\dist\\master-lookup-ui\\browser'
+        ANGULAR_DIST = 'dist\\master-lookup-ui\\browser'
 
         // IIS deployment directory
         UI_DEPLOY = 'C:\\inetpub\\wwwroot\\MasterLookupFrontend'
@@ -32,8 +32,8 @@ pipeline {
                 echo 'Cleaning previous Angular build'
 
                 bat '''
-                    if exist "%WORKSPACE%\\%ANGULAR_DIR%\\dist" (
-                        rmdir /s /q "%WORKSPACE%\\%ANGULAR_DIR%\\dist"
+                    if exist "%WORKSPACE%\\dist" (
+                        rmdir /s /q "%WORKSPACE%\\dist"
                     )
                 '''
             }
