@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -17,49 +18,74 @@ pipeline {
         UI_DEPLOY = 'C:\\inetpub\\wwwroot\\MasterLookupFrontend'
     }
 
-    stage('Clean Workspace') {
-    steps {
-        bat '''
-            if exist "dist" rmdir /s /q "dist"
-        '''
-    		}
-	}
+    stages {
 
-	stage('Install Angular Dependencies') {
-		steps {
-			bat 'npm ci'
-		}
-	}
+        stage('Checkout') {
+            steps {
+                echo 'Checking out Angular Git repository'
+                checkout scm
+            }
+        }
 
-	stage('Build Angular') {
-		steps {
-			bat 'npm run build -- --configuration production'
-		}
-	}
+        stage('Clean Workspace') {
+            steps {
+                echo 'Cleaning previous Angular build'
 
-	stage('Validate Angular Build') {
-		steps {
-			bat '''
-				if not exist "%WORKSPACE%\\dist\\master-lookup-ui\\browser\\index.html" (
-					echo ERROR: Angular build output not found!
-					exit /b 1
-				)
-			'''
-		}
-	}
+                bat '''
+                    if exist "dist" (
+                        rmdir /s /q "dist"
+                    )
+                '''
+            }
+        }
 
-	stage('Deploy Angular to IIS') {
-		steps {
-			bat '''
-				if not exist "%UI_DEPLOY%" mkdir "%UI_DEPLOY%"
+        stage('Install Angular Dependencies') {
+            steps {
+                //dir('%WORKSPACE%') {
+                    bat 'npm ci'
+                //}
+            }
+        }
 
-				robocopy "%WORKSPACE%\\dist\\master-lookup-ui\\browser" "%UI_DEPLOY%" /E /R:2 /W:5
+        stage('Build Angular') {
+            steps {
+                //dir('%WORKSPACE%') {
+                    bat 'npm run build -- --configuration production'
+                //}
+            }
+        }
 
-				if errorlevel 8 exit /b 1
+        stage('Validate Angular Build') {
+            steps {
+                bat '''
+                    if not exist "%WORKSPACE%\\%ANGULAR_DIST%\\index.html" (
+                        echo ERROR: Angular index.html not found!
+                        exit /b 1
+                    )
 
-				echo Angular deployment completed successfully.
-			'''
-    		  }
+                    echo Angular build validation successful.
+                '''
+            }
+        }
+
+        stage('Deploy Angular to IIS') {
+            steps {
+                bat '''
+                    if not exist "%UI_DEPLOY%" (
+                        mkdir "%UI_DEPLOY%"
+                    )
+
+                    robocopy "%WORKSPACE%\\%ANGULAR_DIST%" "%UI_DEPLOY%" /E /R:2 /W:5
+
+                    if errorlevel 8 (
+                        echo ERROR: Angular deployment failed!
+                        exit /b 1
+                    )
+
+                    echo Angular deployment successful.
+                '''
+            }
+        }
     }
 
     post {
