@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -7,12 +8,13 @@ pipeline {
     }
 
     environment {
-        // Angular project directory
+        // Angular project directory i.e. DevOpsUI is git repository
         ANGULAR_DIR = 'DevOpsUI'
 
         // Angular production build output
         ANGULAR_DIST = 'DevOpsUI\\dist\\master-lookup-ui\\browser'
 
+        // IIS deployment directory
         UI_DEPLOY = 'C:\\inetpub\\wwwroot\\MasterLookupFrontend'
     }
 
@@ -20,14 +22,20 @@ pipeline {
 
         stage('Checkout') {
             steps {
-                echo 'Checking out Git source code'
+                echo 'Checking out Angular Git repository'
                 checkout scm
             }
         }
 
         stage('Clean Workspace') {
             steps {
-                bat 'if exist "DevOpsUI\\dist" rmdir /s /q "DevOpsUI\\dist"'
+                echo 'Cleaning previous Angular build'
+
+                bat '''
+                    if exist "%WORKSPACE%\\%ANGULAR_DIR%\\dist" (
+                        rmdir /s /q "%WORKSPACE%\\%ANGULAR_DIR%\\dist"
+                    )
+                '''
             }
         }
 
@@ -47,19 +55,34 @@ pipeline {
             }
         }
 
-        stage('Deploy Angular to IIS') {
+        stage('Validate Angular Build') {
             steps {
                 bat '''
-                    if not exist "%ANGULAR_DIST%" (
-                        echo Angular distribution folder not found
+                    if not exist "%WORKSPACE%\\%ANGULAR_DIST%\\index.html" (
+                        echo ERROR: Angular index.html not found!
                         exit /b 1
                     )
 
-                    if not exist "%UI_DEPLOY%" mkdir "%UI_DEPLOY%"
+                    echo Angular build validation successful.
+                '''
+            }
+        }
 
-                    robocopy "%ANGULAR_DIST%" "%UI_DEPLOY%" /E /R:2 /W:5
+        stage('Deploy Angular to IIS') {
+            steps {
+                bat '''
+                    if not exist "%UI_DEPLOY%" (
+                        mkdir "%UI_DEPLOY%"
+                    )
 
-                    if errorlevel 8 exit /b 1
+                    robocopy "%WORKSPACE%\\%ANGULAR_DIST%" "%UI_DEPLOY%" /E /R:2 /W:5
+
+                    if errorlevel 8 (
+                        echo ERROR: Angular deployment failed!
+                        exit /b 1
+                    )
+
+                    echo Angular deployment successful.
                 '''
             }
         }
@@ -71,7 +94,7 @@ pipeline {
         }
 
         failure {
-            echo 'FAILED: Please check Jenkins console output.'
+            echo 'FAILED: Please check Jenkins Console Output.'
         }
 
         always {
