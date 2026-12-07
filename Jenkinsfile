@@ -8,7 +8,7 @@ pipeline {
 
     environment {
         // Angular project directory
-        ANGULAR_DIR = 'D:\DotNetProjects\Live Projects\GIT Sandbox\DevOpsProject\master-lookup-ui'
+        ANGULAR_DIR = 'DevOpsUI\\master-lookup-ui'
 
         // Angular production build output
         ANGULAR_DIST = '%ANGULAR_DIR%\\dist\\master-lookup-ui\\browser'
