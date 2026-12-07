@@ -8,10 +8,10 @@ pipeline {
 
     environment {
         // Angular project directory
-        ANGULAR_DIR = 'DevOpsUI\\master-lookup-ui'
+        ANGULAR_DIR = 'DevOpsUI'
 
         // Angular production build output
-        ANGULAR_DIST = '%ANGULAR_DIR%\\dist\\master-lookup-ui\\browser'
+        ANGULAR_DIST = 'DevOpsUI\\dist\\master-lookup-ui\\browser'
 
         UI_DEPLOY = 'C:\\inetpub\\wwwroot\\MasterLookupFrontend'
     }
@@ -27,13 +27,13 @@ pipeline {
 
         stage('Clean Workspace') {
             steps {
-                bat 'if exist "%ANGULAR_DIR%\\dist" rmdir /s /q "%ANGULAR_DIR%\\dist"'
+                bat 'if exist "DevOpsUI\\dist" rmdir /s /q "DevOpsUI\\dist"'
             }
         }
 
         stage('Install Angular Dependencies') {
             steps {
-                dir('%ANGULAR_DIR%') {
+                dir('DevOpsUI') {
                     bat 'npm ci'
                 }
             }
@@ -41,7 +41,7 @@ pipeline {
 
         stage('Build Angular') {
             steps {
-                dir('%ANGULAR_DIR%') {
+                dir('DevOpsUI') {
                     bat 'npm run build -- --configuration production'
                 }
             }
