@@ -16,6 +16,9 @@ pipeline {
 
         // IIS deployment directory
         UI_DEPLOY = 'C:\\inetpub\\wwwroot\\MasterLookupFrontend'
+		
+		// Actual IIS Website Name (check in IIS Manager)
+        IIS_SITE_NAME = 'Default'
     }
 
     stages {
@@ -86,6 +89,76 @@ pipeline {
                 '''
             }
         }*/
+		
+		stage('Deploy Angular to IIS') {
+            steps {
+                powershell '''
+                    $ErrorActionPreference = "Stop"
+
+                    Import-Module WebAdministration
+
+                    $siteName = $env:IIS_SITE_NAME
+                    $source = Join-Path $env:WORKSPACE $env:ANGULAR_DIST
+                    $destination = $env:UI_DEPLOY
+
+                    $siteStopped = $false
+
+                    try {
+                        # Validate IIS website
+                        $site = Get-Website -Name $siteName
+
+                        if ($null -eq $site) {
+                            throw "IIS Website not found: $siteName"
+                        }
+
+                        # Validate Angular build output
+                        if (!(Test-Path "$source\\index.html")) {
+                            throw "Angular build output not found: $source"
+                        }
+
+                        # Stop IIS Website
+                        Write-Host "Stopping IIS Website: $siteName"
+
+                        if ($site.State -eq "Started") {
+                            Stop-Website -Name $siteName
+                            $siteStopped = $true
+                        }
+
+                        Write-Host "IIS Website stopped."
+
+                        # Create deployment directory if not exists
+                        if (!(Test-Path $destination)) {
+                            New-Item -ItemType Directory -Path $destination -Force | Out-Null
+                        }
+
+                        # Publish Angular files
+                        Write-Host "Publishing Angular files..."
+
+                        & robocopy "$source" "$destination" /E /R:2 /W:5
+
+                        $copyResult = $LASTEXITCODE
+
+                        if ($copyResult -ge 8) {
+                            throw "Robocopy deployment failed. Exit code: $copyResult"
+                        }
+
+                        Write-Host "Angular deployment completed successfully."
+                    }
+                    finally {
+                        # Start IIS Website after deployment
+                        Write-Host "Starting IIS Website: $siteName"
+
+                        $currentSite = Get-Website -Name $siteName
+
+                        if ($currentSite.State -ne "Started") {
+                            Start-Website -Name $siteName
+                        }
+
+                        Write-Host "IIS Website is running."
+                    }
+                '''
+            }
+        }
     }
 
     post {
