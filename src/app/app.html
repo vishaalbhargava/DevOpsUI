@@ -1,0 +1,303 @@
+<div class="app-shell">
+  <header class="top-bar">
+    <div>
+      <h1>Master / Details Lookup</h1>
+      <p class="subtitle">Generic Key-Value Store &middot; .NET Core Web API + JSON File Persistence</p>
+    </div>
+    <button type="button" class="btn btn-secondary" (click)="loadMasters()">
+      Refresh
+    </button>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="alert alert-error">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="alert-close" (click)="errorMessage.set(null)">&times;</button>
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert alert-success">
+      <span>{{ successMessage() }}</span>
+      <button type="button" class="alert-close" (click)="successMessage.set(null)">&times;</button>
+    </div>
+  }
+
+  <main class="split-layout">
+    <!-- Left Panel: Masters -->
+    <section class="panel masters-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Masters</h2>
+          <span class="muted">{{ masters().length }} categories</span>
+        </div>
+        <button type="button" class="btn btn-primary" (click)="openNewMasterForm()">
+          + New Master
+        </button>
+      </div>
+
+      <div class="filter-bar">
+        <input
+          type="text"
+          class="input"
+          placeholder="Search code or name..."
+          [ngModel]="masterSearch()"
+          (ngModelChange)="masterSearch.set($event); loadMasters()"
+        />
+        <label class="checkbox-inline">
+          <input
+            type="checkbox"
+            [ngModel]="masterActiveOnly()"
+            (ngModelChange)="masterActiveOnly.set($event); loadMasters()"
+          />
+          Active
+        </label>
+      </div>
+
+      @if (showMasterForm()) {
+        <form class="inline-card" (ngSubmit)="saveMaster()">
+          <h3>{{ editingMasterId() ? 'Edit Master' : 'Create Master' }}</h3>
+          <div class="form-grid">
+            <label>
+              <span>Code *</span>
+              <input
+                type="text"
+                class="input"
+                name="masterCode"
+                placeholder="e.g. COUNTRY"
+                [(ngModel)]="masterForm.code"
+                required
+              />
+            </label>
+            <label>
+              <span>Name *</span>
+              <input
+                type="text"
+                class="input"
+                name="masterName"
+                placeholder="e.g. Countries"
+                [(ngModel)]="masterForm.name"
+                required
+              />
+            </label>
+          </div>
+          <label class="field-block">
+            <span>Description</span>
+            <input
+              type="text"
+              class="input"
+              name="masterDescription"
+              placeholder="Optional description"
+              [(ngModel)]="masterForm.description"
+            />
+          </label>
+          <label class="checkbox-inline">
+            <input type="checkbox" name="masterActive" [(ngModel)]="masterForm.isActive" />
+            Active
+          </label>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" (click)="closeMasterForm()">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="saving()">
+              {{ saving() ? 'Saving...' : 'Save' }}
+            </button>
+          </div>
+        </form>
+      }
+
+      <div class="master-list">
+        @if (loadingMasters()) {
+          <div class="empty-state">Loading masters...</div>
+        } @else if (masters().length === 0) {
+          <div class="empty-state">No masters found.</div>
+        } @else {
+          @for (m of masters(); track m.id) {
+            <div
+              class="master-item"
+              [class.selected]="selectedMaster()?.id === m.id"
+              (click)="selectMaster(m)"
+            >
+              <div class="master-item-top">
+                <span class="code-badge">{{ m.code }}</span>
+                <span class="status-pill" [class.inactive]="!m.isActive">
+                  {{ m.isActive ? 'Active' : 'Inactive' }}
+                </span>
+              </div>
+              <div class="master-item-name">{{ m.name }}</div>
+              @if (m.description) {
+                <div class="master-item-desc">{{ m.description }}</div>
+              }
+              <div class="master-item-actions">
+                <button
+                  type="button"
+                  class="btn-link"
+                  (click)="openEditMasterForm(m, $event)"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  class="btn-link danger"
+                  (click)="deleteMaster(m, $event)"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          }
+        }
+      </div>
+    </section>
+
+    <!-- Right Panel: Details (Key-Value Pairs) -->
+    <section class="panel details-panel">
+      @if (selectedMaster(); as master) {
+        <div class="panel-header">
+          <div>
+            <div class="detail-title-row">
+              <h2>{{ master.name }}</h2>
+              <span class="code-badge">{{ master.code }}</span>
+            </div>
+            <span class="muted">Endpoint: <code>{{ lookupEndpointUrl() }}</code></span>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="btn btn-secondary" (click)="toggleLookupPreview()">
+              {{ showLookupPreview() ? 'Hide JSON' : 'Preview Lookup JSON' }}
+            </button>
+            <button type="button" class="btn btn-primary" (click)="openNewDetailForm()">
+              + Add Key-Value
+            </button>
+          </div>
+        </div>
+
+        @if (showLookupPreview() && lookupPreview()) {
+          <pre class="json-preview">{{ lookupPreview() | json }}</pre>
+        }
+
+        <div class="filter-bar">
+          <input
+            type="text"
+            class="input"
+            placeholder="Search key, value, or description..."
+            [ngModel]="detailSearch()"
+            (ngModelChange)="detailSearch.set($event); loadDetails(master.id)"
+          />
+          <label class="checkbox-inline">
+            <input
+              type="checkbox"
+              [ngModel]="detailActiveOnly()"
+              (ngModelChange)="detailActiveOnly.set($event); loadDetails(master.id)"
+            />
+            Active only
+          </label>
+        </div>
+
+        @if (showDetailForm()) {
+          <form class="inline-card" (ngSubmit)="saveDetail()">
+            <h3>{{ editingDetailId() ? 'Edit Key-Value Pair' : 'Add Key-Value Pair' }}</h3>
+            <div class="form-grid three-col">
+              <label>
+                <span>Key *</span>
+                <input
+                  type="text"
+                  class="input"
+                  name="detailKey"
+                  placeholder="e.g. US"
+                  [(ngModel)]="detailForm.key"
+                  required
+                />
+              </label>
+              <label>
+                <span>Value *</span>
+                <input
+                  type="text"
+                  class="input"
+                  name="detailValue"
+                  placeholder="e.g. United States"
+                  [(ngModel)]="detailForm.value"
+                  required
+                />
+              </label>
+              <label>
+                <span>Sort Order</span>
+                <input
+                  type="number"
+                  class="input"
+                  name="detailSort"
+                  [(ngModel)]="detailForm.sortOrder"
+                />
+              </label>
+            </div>
+            <label class="field-block">
+              <span>Description</span>
+              <input
+                type="text"
+                class="input"
+                name="detailDescription"
+                placeholder="Optional notes"
+                [(ngModel)]="detailForm.description"
+              />
+            </label>
+            <label class="checkbox-inline">
+              <input type="checkbox" name="detailActive" [(ngModel)]="detailForm.isActive" />
+              Active
+            </label>
+            <div class="form-actions">
+              <button type="button" class="btn btn-secondary" (click)="closeDetailForm()">Cancel</button>
+              <button type="submit" class="btn btn-primary" [disabled]="saving()">
+                {{ saving() ? 'Saving...' : 'Save' }}
+              </button>
+            </div>
+          </form>
+        }
+
+        @if (loadingDetails()) {
+          <div class="empty-state">Loading key-value details...</div>
+        } @else if (details().length === 0) {
+          <div class="empty-state">No key-value pairs found for this master.</div>
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Order</th>
+                  <th>Key</th>
+                  <th>Value</th>
+                  <th>Description</th>
+                  <th>Status</th>
+                  <th class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (d of details(); track d.id) {
+                  <tr>
+                    <td>{{ d.sortOrder }}</td>
+                    <td><code class="key-code">{{ d.key }}</code></td>
+                    <td class="value-cell">{{ d.value }}</td>
+                    <td class="muted">{{ d.description || '—' }}</td>
+                    <td>
+                      <span class="status-pill" [class.inactive]="!d.isActive">
+                        {{ d.isActive ? 'Active' : 'Inactive' }}
+                      </span>
+                    </td>
+                    <td class="actions-col">
+                      <button type="button" class="btn-link" (click)="openEditDetailForm(d)">
+                        Edit
+                      </button>
+                      <button type="button" class="btn-link danger" (click)="deleteDetail(d)">
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      } @else {
+        <div class="empty-state large">
+          Select a Master on the left to manage its Key-Value lookup items.
+        </div>
+      }
+    </section>
+  </main>
+</div>
