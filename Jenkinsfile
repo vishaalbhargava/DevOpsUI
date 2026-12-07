@@ -68,7 +68,7 @@ pipeline {
             }
         }
 
-        stage('Deploy Angular to IIS') {
+        /*stage('Deploy Angular to IIS') {
             steps {
                 bat '''
                     if not exist "%UI_DEPLOY%" (
@@ -85,7 +85,7 @@ pipeline {
                     echo Angular deployment successful.
                 '''
             }
-        }
+        }*/
     }
 
     post {
