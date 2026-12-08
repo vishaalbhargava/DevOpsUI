@@ -26,16 +26,7 @@ pipeline {
     }
 
     stages {
-		
-		<#
-		stage('Checkout') {
-		steps {
-			git branch: "${GIT_BRANCH}",
-				url: 'https://github.com/your-org/your-angular-repo.git'
-			}
-        }
-		#>
-		
+				
         stage('Checkout') {
             steps {
                 echo 'Checking out Angular Git repository'
