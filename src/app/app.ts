@@ -11,6 +11,7 @@ import { LookupService } from './services/lookup.service';
 
 @Component({
   selector: 'app-root',
+  standalone: true,
   imports: [FormsModule, JsonPipe],
   templateUrl: './app.html',
   styleUrl: './app.css',
